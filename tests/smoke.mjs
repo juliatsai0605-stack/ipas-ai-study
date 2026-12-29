@@ -41,5 +41,5 @@ assert.match(html,/href="roadmap\.html"/,"sidebar must link to the learning road
 const roadmap=read("roadmap.html");
 assert.match(roadmap,/學習路線與官方資料/);
 for(const id of ["rules","path","foundation","l22","sources","laws"])assert.match(roadmap,new RegExp(`id="${id}"`),`roadmap section ${id} missing`);
-assert.equal((roadmap.match(/%E5%85%AC%E5%91%8A[^"]*\.pdf"/g)||[]).length,14,"roadmap must link all 14 official exam papers");
+assert.equal((roadmap.match(/%E5%85%AC%E5%91%8A[^"]*\.pdf"/g)||[]).length,19,"roadmap must link all 19 official exam papers");
 console.log("PASS: HTML, JS parse, "+bank.length+" questions, "+codes.size+" sections, six Aiya assets and RLS setup");

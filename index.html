@@ -124,6 +124,8 @@ textarea{width:100%;min-height:110px;line-height:1.7;padding:10px 12px;border:1p
 .q:first-of-type{border-top:0;padding-top:0}
 .q .meta{font-size:.78rem;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .q .stem{white-space:pre-wrap}
+.opt span.code{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;font-family:Consolas,Menlo,monospace;font-size:.84rem}
+.exam116 td .btn{margin:2px 0;text-align:left;white-space:normal}
 .q .ctx{font-size:.86rem;color:var(--muted);border-left:3px solid var(--line);padding-left:10px;white-space:pre-wrap;max-height:9.5em;overflow:auto}
 .q figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:auto;background:#fff}
 .q figure img{display:block;max-width:100%;height:auto}
@@ -905,7 +907,7 @@ repeating-linear-gradient(90deg,transparent 0 20px,#b7ccf6 20px 35px,transparent
 </div>
 
 <footer>
-  <span>題目來源：經濟部產業發展署 iPAS AI應用規劃師能力鑑定公告試題（114 年第二、四梯次；115 年第一至三次），答案依官方公告。單元重點、自我檢查與每題解析為本站整理，題目的單元歸類以關鍵字自動判定，僅供參考。</span>
+  <span>題目來源：經濟部產業發展署 iPAS AI應用規劃師能力鑑定公告試題（114 年第二、四梯次；115 年第一至四次），答案依官方公告。單元重點與自我檢查為本站整理；每題解析由 AI 撰寫，未經教師審稿，僅供參考。題目的單元歸類亦僅供參考。</span>
   <span>考試日期、報名與授證規定以 <a href="https://www.ipas.org.tw/" target="_blank" rel="noopener">iPAS 官網</a>最新公告為準。個人學習功能須登入 Google 或免費帳號後使用；進度依帳號分別保存，亦可使用「我的進度」備份。</span>
 </footer>
 
@@ -1070,8 +1072,25 @@ function readiness(s){
 function phaseOf(r){return r.done<r.secs?1:(r.ready?3:2);}
 
 // ---- home ----
-const EXAM={P:"初級每科 50 題單選、75 分鐘、70 分及格。分次報考時每科皆須達 70 分；單科及格成績保留三年度。115 年初級考試：3/21、5/16、8/15、11/7（第四次報名已於 9/22 截止）。",
-M:"中級科目一必考，科目二或科目三擇一，每科 50 題、90 分鐘，科目二、三含程式題。科目一＋二取得「數據分析」證書，科目一＋三取得「機器學習」證書。115 年中級考試：5/23、11/14（第二次報名已於 9/22 截止）。"};
+// 116 年資訊依官方 116 年度簡章（115.12 版，2026-12-29 核對）
+const EXAM={P:{rule:"兩科各 50 題單選、75 分鐘。同時報考兩科：平均 70 分、每科不低於 60 分；分次報考：每科都要 70 分。",
+ rows:[["第一次","3/20","1/4–2/1"],["第二次","5/22","4/1–4/21"],["第三次","8/14","6/15–7/7"],["第四次","10/30","9/1–9/22"]]},
+M:{rule:"科目一必考，科目二或科目三擇一；每科 50 題、90 分鐘，科目二、三含程式題，每科都要 70 分。科目一＋二取得「數據分析」證書，科目一＋三取得「機器學習」證書。",
+ rows:[["第一次","4/24","1/4–3/3"],["第二次","11/13","7/26–9/22"]]}};
+// 116 年初級評鑑內容 → 本站現有單元（依內容對應，本站整理）
+const MAP116=[["L11101","人工智慧基本概念與應用",["L11101"]],["L11102","AI 倫理、安全與治理概念",["L11102","L11203"]],["L11201","資料基本概念與處理",["L11201","L11202"]],["L11202","資料分析與應用",["L11202"]],
+["L11301","機器學習基本原理與類型",["L11301"]],["L11302","機器學習模型與評估概念",["L11302"]],["L11401","鑑別式 AI 與生成式 AI 基本原理與特性",["L11401"]],["L11402","鑑別式 AI 與生成式 AI 相關技術與應用",["L11402"]],
+["L12101","生成式/代理式 AI 應用開發基本概念",["L12101","L12102"]],["L12102","生成式/代理式 AI 工作流程規劃與應用基本概念",["L12102"]],["L12201","生成式/代理式 AI 導入評估",["L12301"]],["L12202","生成式/代理式 AI 導入規劃",["L12302"]],
+["L12203","生成式/代理式 AI 風險管理",["L12303"]],["L12301","生成式/代理式 AI 工具與協作環境",["L12201"]],["L12302","生成式/代理式 AI 操作與應用",["L12202"]]];
+function examCard(open){
+  const x=EXAM[S.lv];
+  let h=`<details class="card exam116"${open?" open":""}><summary>116 年考試日期${S.lv==="P"?"與新範圍":""}</summary><p class="small" style="margin-top:10px">${x.rule}</p><div class="tbl"><table><thead><tr><th>${esc(lvObj().name)}</th><th>考試日</th><th>報名期間</th></tr></thead><tbody>${x.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div><p class="note" style="margin-top:8px">報名截止日為中午 12 點。單科達 70 分的成績，保留到考試年度後第三年的 12/31。依 116 年度簡章整理，報名前請再看 <a href="https://ipd.nat.gov.tw/ipas/certification/AIAP/exam-info" target="_blank" rel="noopener">iPAS 官網</a>。</p>`;
+  if(S.lv==="P")h+=`<h4 style="margin:16px 0 6px">116 年新範圍對照本站單元</h4><p class="small">初級第二科改名為「生成式/代理式 AI 應用與規劃」，小節也重排。<b>同一個代碼，116 年和 115 年的內容可能不同</b>，請照下表找單元。</p><div class="tbl"><table><thead><tr><th>116 年評鑑內容</th><th>本站單元</th></tr></thead><tbody>${MAP116.map(m=>`<tr><td><b>${m[0]}</b> ${m[1]}</td><td>${m[2].map(c=>`<button class="btn soft sm" data-map="${c}">${c} ${esc(SECS[c].sec.name)}</button>`).join(" ")}</td></tr>`).join("")}</tbody></table></div><p class="note" style="margin-top:8px">本站單元沿用 115 年編排，代理式 AI 的專門教材還沒補上。</p>`;
+  else h+=`<p class="note">116 年中級的評鑑內容代碼與 115 年相同，本站單元可直接使用。</p>`;
+  return h+`</details>`;
+}
+let examOpen=false; // 畫面重繪時保留展開狀態
+function bindExam(){const d=$(".exam116");if(d)d.ontoggle=()=>{examOpen=d.open;};document.querySelectorAll("[data-map]").forEach(b=>b.onclick=()=>openUnit(b.dataset.map));}
 function vHome(){
   const lv=lvObj(), subs=openSubjects();
   if(!V.subj||!lv.subjects.some(s=>s.code===V.subj))V.subj=(subs[0]||lv.subjects[0]).code;
@@ -1109,11 +1128,13 @@ function vHome(){
     <section class="dash-box dash-achievements"><div class="dash-box-title"><h3>✧ 成就徽章</h3><span class="dash-count">${achievements.filter(a=>a.ok).length} / ${achievements.length}</span></div><div class="dash-medals">${achievements.map(a=>`<div class="dash-medal ${a.ok?"earned":"locked"}" title="${a.desc}"><span><img src="img/badge-${achievements.indexOf(a)+1}.svg" width="72" height="72" alt="" loading="lazy"></span><b>${a.name}</b><small>${a.ok?"已獲得":"尚未達成"}</small></div>`).join("")}</div></section>
     <section class="dash-box"><div class="dash-box-title"><h3>▤ 備考建議</h3><span class="dash-tag">依實際進度</span></div><p class="dash-sub">${ph===1?"先讀單元重點、再完成測驗；單元達 80% 才算完成。":ph===2?"已完成單元階段，建議大量刷題並練習整卷模擬考。":"準備狀態良好，記得持續做模擬考並查詢官方報名公告。"}</p><div class="dash-actions"><button id="dashMock" class="btn ghost">整卷模擬考</button><button id="dashDiag" class="btn soft" ${S.lv==="M"?"":"hidden"}>中級診斷</button></div></section></div></div>`;
   if(S.lv==="M")h+=midCard();
+  h+=examCard(examOpen);
   $("#main").innerHTML='<div class="view">'+h+'</div>';
   $("#subjSel").onchange=e=>{V.subj=e.target.value;render();};
   $("#dashContinue").onclick=()=>{if(lesson)openUnit(lesson.sec.code);else go("units");};
   $("#dashResume").onclick=()=>$("#dashContinue").click();
   $("#dashUnits").onclick=()=>go("units");
+  bindExam();
   $("#dashDrill").onclick=()=>startDrill(subj.code,"review",20);
   $("#dashMe").onclick=()=>go("me");
   $("#dashMock").onclick=()=>go("mock");
@@ -1137,7 +1158,7 @@ function midCard(){
 // ---- units list ----
 function vUnits(){
   const lv=lvObj();
-  let h="";
+  let h=examCard(examOpen);
   for(const s of lv.subjects){
     h+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">${s.code}　${esc(s.name)}</h3>${S.status[s.code]==="pass"?'<span class="tag pass">已通過</span>':(s.note?`<span class="tag">${esc(s.note)}</span>`:"")}</div><div class="unit-list">`;
     for(const ch of s.chapters)for(const sec of ch.sections){
@@ -1149,6 +1170,7 @@ function vUnits(){
   }
   $("#main").innerHTML=`<div class="view">${h}</div>`;
   document.querySelectorAll(".unit").forEach(b=>b.onclick=()=>openUnit(b.dataset.sec));
+  bindExam();
 }
 
 // ---- unit page ----
@@ -1207,12 +1229,12 @@ function vUnit(){
 function qHTML(q,idx){
   const ctx=q.ctx?`<div class="ctx">${esc(q.ctx)}</div>`:"";
   const fig=q.img?`<figure><img src="${q.img}" alt="${SESS(q.x)}第 ${q.n} 題原卷圖片（含圖表或程式碼）" loading="lazy"></figure>`:"";
-  const opts=q.o.map((o,j)=>`<button class="opt" data-j="${j}"><b>${L[j]}</b><span>${o?esc(o):'<span class="muted">見上方原卷圖片</span>'}</span></button>`).join("");
+  const opts=q.o.map((o,j)=>`<button class="opt" data-j="${j}"><b>${L[j]}</b><span${o&&o.includes("\n")?' class="code"':""}>${o?esc(o):'<span class="muted">見上方原卷圖片</span>'}</span></button>`).join("");
   return `<div class="q" data-id="${q.id}"><div class="meta">${idx!=null?`<b>第 ${idx+1} 題</b>`:""}<span class="tag ai">${q.sub}</span><span>${SESS(q.x)}公告試題・第 ${q.n} 題</span>${window.IPAS_STUDY?.sourceHTML(q.id)||""}</div>${ctx}<div class="stem">${esc(q.q)}</div>${fig}<div class="opts">${opts}</div><div class="after" hidden></div></div>`;
 }
 function expHTML(q,j){
   const ok=j===q.a; const sec=q.sec&&SECS[q.sec]?SECS[q.sec].sec:null;
-  return `<div class="exp"><b class="${ok?"ok":"ng"}">${ok?"答對":(j<0?"未作答，":"答錯，")+"正解 "+L[q.a]}</b>　${esc(q.e)}${sec?`<div class="row" style="margin-top:6px"><button class="btn soft sm" data-goto="${sec.code}">回看 ${sec.code} ${esc(sec.name)}</button></div>`:""}${window.IPAS_NOTES?window.IPAS_NOTES.html(q.id):""}</div>`;
+  return `<div class="exp"><b class="${ok?"ok":"ng"}">${ok?"答對":(j<0?"未作答，":"答錯，")+"正解 "+L[q.a]}</b>　${esc(q.e)}<span class="note" style="display:block;margin-top:4px">解析由 AI 撰寫，僅供參考；答案依官方公告。</span>${sec?`<div class="row" style="margin-top:6px"><button class="btn soft sm" data-goto="${sec.code}">回看 ${sec.code} ${esc(sec.name)}</button></div>`:""}${window.IPAS_NOTES?window.IPAS_NOTES.html(q.id):""}</div>`;
 }
 function showAnswered(el,q,j){
   el.querySelectorAll(".opt").forEach(x=>{x.disabled=true;const k=+x.dataset.j;if(k===q.a)x.classList.add("right");else if(k===j)x.classList.add("wrong");});
