@@ -6,7 +6,7 @@ try{
  await page.route('**/api/cloud-config',r=>r.fulfill({json:{configured:false}}));
  await page.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});
  await page.locator('#geminiStudyOpen').click();
- assert.match(await page.locator('#gsList').innerText(),/登入後/);
+ assert.match(await page.locator('#gsList').innerText(),/取個暱稱後/);
  await page.locator('#gsPrompt').click();assert.match(await page.locator('#gsPromptText').inputValue(),/公務AI認證全名尚未確認/);
  await page.evaluate(()=>{window.IPAS_BRIDGE.attachUser('test-unified',{});window.IPAS_BRIDGE.setAuthState(true);});
  assert.equal(await page.locator('#geminiStudyDialog').isVisible(),false);

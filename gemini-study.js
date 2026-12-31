@@ -41,14 +41,14 @@ d.innerHTML=`<div class="row" style="justify-content:space-between"><h2>公務AI
 <details style="margin:18px 0"><summary>帶回Gemini產生的題目</summary><p>貼入JSON後按匯入。每題附來源，核對後再開始練習；自編題與官方模擬考分開計分。</p><textarea id="gsImport" aria-label="題目JSON" style="width:100%;min-height:120px" maxlength="1000000"></textarea><button class="btn" id="gsImportBtn">匯入共用題庫</button></details>
 <p id="gsMessage" role="status" aria-live="polite"></p><div id="gsList"></div>`;
 document.body.append(d);const $=id=>d.querySelector('#'+id);const message=t=>$('gsMessage').textContent=t;
-const requireAuth=()=>{if(bridge()?.isAuthenticated())return true;message('請先在原網站登入，再使用個人題庫。');return false;};
+const requireAuth=()=>{if(bridge()?.isAuthenticated())return true;document.dispatchEvent(new Event('ipas:login-required'));message('取個暱稱後就能使用個人題庫。');return false;};
 btn.onclick=()=>{d.showModal();draw();};$('gsClose').onclick=()=>d.close();
 $('gsPrompt').onclick=()=>{$('gsPromptText').value=buildPrompt($('gsTrack').value,$('gsTopic').value);};
 $('gsCopy').onclick=async()=>{try{if(!$('gsPromptText').value)$('gsPrompt').click();await navigator.clipboard.writeText($('gsPromptText').value);message('已複製，請貼到Gemini的Gem指令或本次對話。');}catch{message('請選取上方指令後複製。');}};
 $('gsTrack').onchange=draw;
 $('gsImportBtn').onclick=()=>{if(!requireAuth())return;try{const raw=$('gsImport').value;if(raw.length>1000000)throw Error('資料過大，請分批');const added=validateQuestions(JSON.parse(raw));const existing=state().studyQuestions||[];const ids=new Set(existing.map(q=>q.id));const fresh=added.filter(q=>!ids.has(q.id));if(existing.length+fresh.length>500)throw Error('共用題庫上限500題，請保留小批重點題');bridge().saveStudyQuestions([...existing,...fresh]);$('gsImport').value='';message(`已匯入${fresh.length}題，略過${added.length-fresh.length}筆重複ID；新題待來源核對。`);draw();}catch(e){message('未匯入：'+e.message);}};
 function draw(){
- const area=$('gsList');area.replaceChildren();if(!bridge()?.isAuthenticated()){area.textContent='登入後可讀取私人題庫及跨裝置保存的練習紀錄。';return;}
+ const area=$('gsList');area.replaceChildren();if(!bridge()?.isAuthenticated()){area.textContent='按「開始學習」取個暱稱後，就能保存個人題庫與練習紀錄。';return;}
  const s=state(),track=$('gsTrack').value;const qs=(s.studyQuestions||[]).filter(q=>track==='共用概念'||q.tracks.includes(track));
  const allAttempts=s.studyAttempts||[];const p=document.createElement('p');p.textContent=`本範圍${qs.length}題｜練習紀錄${allAttempts.filter(a=>qs.some(q=>q.id===a.questionId)).length}次；不是認證通過率。`;area.append(p);
  for(const q of qs){

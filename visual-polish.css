@@ -143,3 +143,15 @@
 
 /* Keep the Gemini button in the search box on one line. */
 .top .study-search button { white-space:nowrap; flex:none; }
+
+/* Nickname dialog */
+.nick-dialog{border:1px solid #cad5f3;border-radius:20px;padding:26px;width:min(92vw,400px);background:#fff;color:#263154;box-shadow:0 20px 70px #29345b40;margin:auto}
+.nick-dialog::backdrop{background:#24346b66}
+.nick-dialog form{position:relative;display:grid;gap:12px;justify-items:center;text-align:center}
+.nick-dialog h2,.nick-dialog p{margin:0}
+.nick-dialog img{width:104px;height:126px;object-fit:contain}
+.nick-dialog .study-field{width:100%;text-align:left}
+.nick-dialog #nickStart{width:100%}
+.nick-dialog .nick-close{position:absolute;top:-8px;right:-8px}
+
+.top-in>.cloud-account-host[hidden]{display:none!important}

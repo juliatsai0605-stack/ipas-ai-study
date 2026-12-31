@@ -79,6 +79,7 @@ try{
  await page.route("http://127.0.0.1:4173/api/cloud-config",route=>route.fulfill({
   status:200,contentType:"application/json",body:JSON.stringify({configured:true,url:"https://mock.supabase.co",publishableKey:"mock-public-key"})
  }));
+ await page.route("https://mock.supabase.co/auth/v1/settings",route=>route.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*","access-control-allow-headers":"*"},body:'{"external":{}}'}));
  await page.route("https://esm.sh/**",route=>{
   if(route.request().url().includes("@supabase/supabase-js"))return route.fulfill({
    status:200,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"},body:mockModule
@@ -87,16 +88,17 @@ try{
  });
  await page.goto("http://127.0.0.1:4173/",{waitUntil:"networkidle"});
  await page.locator(".cloud-account-host button").waitFor({timeout:15000});
- assert.match(await page.locator(".cloud-account-host button").innerText(),/登入/);
+ assert.match(await page.locator(".cloud-account-host button").innerText(),/換裝置同步/);
  const mobileGeometry=await page.evaluate(()=>({viewport:innerWidth,scroll:document.documentElement.scrollWidth,header:document.querySelector(".top").getBoundingClientRect().height}));
  assert.ok(mobileGeometry.scroll<=mobileGeometry.viewport+2,"cloud account controls overflow mobile viewport: "+JSON.stringify(mobileGeometry));
  assert.ok(mobileGeometry.header<230,"cloud account controls make mobile header too tall: "+JSON.stringify(mobileGeometry));
- // Personal views must be blocked before authentication, including mobile navigation.
+ // Visitors are asked only for an optional nickname, never for an email or password.
  for(const view of ["units","drill","mock","me"]){
    await page.locator('.tabs [data-v="'+view+'"]').click();
-   assert.ok(await page.locator("#cloudAnonymous").isVisible(),"guest must be prompted to sign in: "+view);
+   assert.ok(await page.locator("#nickDialog").isVisible(),"visitor must be asked for a nickname: "+view);
+   assert.equal(await page.locator("#cloudAnonymous").isVisible(),false,"visitor must not be asked for email: "+view);
    assert.equal(await page.locator("#attachmentInput").count(),0,"guest must not access private files");
-   await page.locator("#cloudClose").click();
+   await page.locator("#nickClose").click();
  }
  await page.locator(".cloud-account-host button").click();
  await page.locator("#cloudEmail").fill("unconfirmed@example.test");

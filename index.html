@@ -875,11 +875,11 @@ repeating-linear-gradient(90deg,transparent 0 20px,#b7ccf6 20px 35px,transparent
 }
 
 </style>
-<link rel="stylesheet" href="visual-polish.css?v=20261231">
+<link rel="stylesheet" href="visual-polish.css?v=20261231b">
 <link rel="stylesheet" href="study-reader.css?v=20261028b">
 <script src="study-reader.js?v=20261028b"></script>
 <link rel="stylesheet" href="question-notes.css?v=20261115">
-<script src="question-notes.js?v=20261115"></script>
+<script src="question-notes.js?v=20261231b"></script>
 </head>
 <body>
 <header class="top">
@@ -908,7 +908,7 @@ repeating-linear-gradient(90deg,transparent 0 20px,#b7ccf6 20px 35px,transparent
 
 <footer>
   <span>題目來源：經濟部產業發展署 iPAS AI應用規劃師能力鑑定公告試題（114 年第二、四梯次；115 年第一至四次），答案依官方公告。單元重點與自我檢查為本站整理；每題解析由 AI 撰寫，未經教師審稿，僅供參考。題目的單元歸類亦僅供參考。</span>
-  <span>考試日期、報名與授證規定以 <a href="https://www.ipas.org.tw/" target="_blank" rel="noopener">iPAS 官網</a>最新公告為準。個人學習功能須登入 Google 或免費帳號後使用；進度依帳號分別保存，亦可使用「我的進度」備份。</span>
+  <span>考試日期、報名與授證規定以 <a href="https://www.ipas.org.tw/" target="_blank" rel="noopener">iPAS 官網</a>最新公告為準。不用註冊，取個暱稱就能使用；進度存在你的瀏覽器裡，請定期到「我的進度」備份。角色插圖由 AI 生成。</span>
 </footer>
 
 <script>
@@ -930,7 +930,8 @@ let activeSaveKey=KEY;
 const blank=()=>({v:4,lv:"P",toc:true,status:{},best:{},read:{},feyn:{},q:{},days:{},drills:{},mocks:[],diag:null});
 let S=blank();
 function load(){try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(blank(),JSON.parse(r));}catch(e){}}
-function save(){try{localStorage.setItem(activeSaveKey,JSON.stringify(S));}catch(e){}document.dispatchEvent(new Event("ipas:save"));}
+// Before a visitor starts, nothing is written: a blank state must never overwrite earlier progress.
+function save(){if(authenticated)try{localStorage.setItem(activeSaveKey,JSON.stringify(S));}catch(e){}document.dispatchEvent(new Event("ipas:save"));}
 // Existing anonymous history is retained for one-time migration after authentication.
 
 
@@ -996,7 +997,33 @@ function todayStudyLabel(){const seconds=S.studySeconds?.[today()]||0;const minu
 
 // ---- view state ----
 let V={view:"home",sec:null,subj:null};
-let authenticated=false,authReady=false,pendingRoute=null;
+// authenticated = learning is unlocked (nickname on this device, or an optional cloud account).
+var authenticated=false;
+let authReady=false,pendingRoute=null,pendingClick=null,guest=false;
+const GUEST_FLAG=KEY+"-guest";
+function guestChosen(){try{return localStorage.getItem(GUEST_FLAG)==="1";}catch(e){return false;}}
+function resumePending(){const r=pendingRoute,c=pendingClick;pendingRoute=pendingClick=null;
+ const b=c&&document.querySelector(c);if(b)b.click();else if(r)go(r.view,r.extra);}
+// Nickname mode: no email, no password, no request to any server. Everything stays in this browser.
+function enterGuest(name){
+ document.dispatchEvent(new Event("ipas:identity-changing"));
+ const lv=S.lv;activeSaveKey=KEY;S=blank();load();if(lv!=="P")S.lv=lv;
+ if(name)S.localName=String(name).slice(0,20);
+ guest=authenticated=true;try{localStorage.setItem(GUEST_FLAG,"1");}catch(e){}
+ save();render();
+}
+function askNickname(){
+ let d=document.getElementById("nickDialog");
+ if(!d){
+  d=document.createElement("dialog");d.id="nickDialog";d.className="nick-dialog";d.setAttribute("aria-labelledby","nickTitle");
+  d.innerHTML=`<form id="nickForm"><button type="button" class="iconbtn nick-close" id="nickClose" aria-label="關閉">✕</button><img src="img/aiya-pose-2.png" alt="" width="104" height="126"><h2 id="nickTitle">怎麼稱呼你？</h2><p>取個暱稱就能開始，不用信箱，也不用密碼。</p><label class="study-field">暱稱（可以不填）<input id="nickName" maxlength="20" autocomplete="off" placeholder="例如：小芽"></label><button class="btn" id="nickStart" type="submit">開始學習</button><p class="small muted">建議不要用真實姓名。暱稱和進度只存在這台裝置的瀏覽器裡，不會傳給網站。清除瀏覽資料或換裝置前，請先到「我的進度」備份。</p></form>`;
+  document.body.appendChild(d);
+  d.querySelector("#nickClose").onclick=()=>d.close();
+  d.querySelector("#nickForm").onsubmit=e=>{e.preventDefault();const n=d.querySelector("#nickName").value.trim();d.close();if(!authenticated)enterGuest(n);resumePending();};
+ }
+ if(!d.open)d.showModal();d.querySelector("#nickName").focus();
+}
+document.addEventListener("ipas:login-required",askNickname);
 const privateViews=new Set(["units","unit","drill","mock","me","diag","review","badges"]);
 function requireLogin(view,extra){
  if(authenticated)return false;
@@ -1006,10 +1033,12 @@ function requireLogin(view,extra){
 }
 // Guard all personal actions before their event handlers can mutate study state.
 document.addEventListener("click",e=>{
- const b=e.target.closest("button");if(!b||b.closest(".cloud-dialog")||b.closest(".cloud-account-host"))return;
+ const b=e.target.closest("button");if(!b||b.closest(".cloud-dialog,.nick-dialog")||b.closest(".cloud-account-host"))return;
  const dest=b.dataset.v||b.dataset.go;
  const personal=(dest&&privateViews.has(dest))||b.dataset.sec||b.closest("#main")&&V.view!=="home"||b.closest("#main")&&/dash(Continue|Units|Diag)|dash-node/.test(b.id+" "+b.className)||b.id==="ayiaReturn";
- if(personal&&!authenticated){e.preventDefault();e.stopImmediatePropagation();requireLogin(dest||"units");}
+ if(personal&&!authenticated){e.preventDefault();e.stopImmediatePropagation();
+  const d=b.dataset;pendingClick=b.id?"#"+CSS.escape(b.id):d.sec?`button[data-sec="${CSS.escape(d.sec)}"]`:d.dashSec?`button[data-dash-sec="${CSS.escape(d.dashSec)}"]`:null;
+  requireLogin(dest||"units");}
 },true);
 let quiz=null, drill=null, mock=null, mockTimer=null, diag=null;
 function go(view,extra){window.IPAS_STUDY?.stop();if(privateViews.has(view)&&requireLogin(view,extra))return;Object.assign(V,{view},extra||{});if(view==="unit"&&V.sec){S.lastSec=V.sec;S.lastSecUpdated=Date.now();save();ayiaState("thinking");}else if(view==="home"){ayiaState("welcome");}closeDrawer();render();window.scrollTo(0,0);}
@@ -1111,11 +1140,11 @@ function vHome(){
   const nodes=all.slice(0,Math.min(7,all.length));
   const mission=[{done:r.done>0,title:"完成一個單元",sub:r.done+"/"+r.secs+" 單元"},{done:todayLog.a>=10,title:"今天練習 10 題",sub:todayLog.a+" / 10 題"},{done:!!S.feyn[(last&&last.sec.code)||""] ,title:"用自己的話整理重點",sub:"費曼筆記"}];
   const lesson=last|| (next?SECS[next.code]:null);
-  const continueText=lesson?"接續 "+lesson.sec.code+" · "+lesson.sec.name:"挑選課程開始學習";
+  const continueText=lesson?(last?"接續 ":"開始 ")+lesson.sec.code+" · "+lesson.sec.name:"挑選課程開始學習";
   let h=`<div class="dash">
     <div class="dash-heading"><div><span class="dash-eyebrow">✦ AI STUDY LAB · 免費學習空間</span><h2>我的學習研究室 <span class="dash-spark">✧</span></h2><p>${S.localName?"歡迎回來，"+esc(S.localName)+"！":"在這裡累積知識、練習與每一次的小進步。"}</p></div><label class="dash-switch">學習科目 <select id="subjSel" aria-label="選擇準備科目">${lv.subjects.map(x=>`<option value="${x.code}" ${x.code===subj.code?"selected":""}>${x.code} ${esc(x.name)}</option>`).join("")}</select></label></div>
-    <section class="dash-hero"><div class="dash-hero-copy"><div class="dash-hero-greeting">${new Date().getHours()<11?"早安":new Date().getHours()<17?"午安":"晚安"}，${esc(S.localName||"學習夥伴")}！ <span>♡</span><small>一起繼續加油吧！</small></div><div class="dash-label">愛芽 Aiya 的學習研究所 · 完全免費</div><h2>今天也一起，<br><span>朝 iPAS 目標前進！</span></h2><p>「學習不用趕，一次掌握一個概念。需要幫忙時，我就在這裡。」</p><button class="btn dash-primary" id="dashContinue" type="button">▶　${esc(continueText)}</button></div><div class="dash-character" role="img" aria-label="愛芽 Aiya，藍紫髮白袍的動漫風學習導師"><img src="img/aiya-reference.png" width="205" height="305" alt="愛芽 Aiya 原始角色設定圖中的藍紫髮研究員" loading="eager" decoding="async"><span class="aiya-speech">每次練習，都是靠近目標的一步。一起加油！ ✦</span></div>
-    <div class="dash-last"><small>✦ 上次學習</small><h3>${lesson?esc(lesson.sec.name):"開始你的第一個單元"}</h3><p>${lesson?esc(lesson.ch.name)+" ／ "+esc(lesson.sec.code):"選擇課程，建立第一筆進度"}</p><div class="bar"><i style="width:${lesson&&secDone(lesson.sec)?100:lesson?50:0}%"></i></div><button class="btn" id="dashResume">▶ 繼續學習</button></div></section>
+    <section class="dash-hero"><div class="dash-hero-copy"><div class="dash-hero-greeting">${new Date().getHours()<11?"早安":new Date().getHours()<17?"午安":"晚安"}，${esc(S.localName||"學習夥伴")}！ <span>♡</span><small>一起繼續加油吧！</small></div><div class="dash-label">愛芽 Aiya 的學習研究所 · 完全免費</div><h2>今天也一起，<br><span>朝 iPAS 目標前進！</span></h2><p>「學習不用趕，一次掌握一個概念。需要幫忙時，我就在這裡。」</p><button class="btn dash-primary" id="dashContinue" type="button">▶　${esc(continueText)}</button></div><div class="dash-character" role="img" aria-label="愛芽 Aiya，藍紫髮白袍的動漫風學習導師"><img src="img/aiya-reference.png" width="240" height="360" alt="愛芽 Aiya 原始角色設定圖中的藍紫髮研究員" loading="eager" decoding="async"><span class="aiya-speech">每次練習，都是靠近目標的一步。一起加油！ ✦</span></div>
+    <div class="dash-last"><small>✦ ${last?"上次學習":"建議從這裡開始"}</small><h3>${lesson?esc(lesson.sec.name):"開始你的第一個單元"}</h3><p>${lesson?esc(lesson.ch.name)+" ／ "+esc(lesson.sec.code):"選擇課程，建立第一筆進度"}</p><div class="bar"><i style="width:${lesson&&secDone(lesson.sec)?100:last?50:0}%"></i></div><button class="btn" id="dashResume">▶ ${last?"繼續學習":"開始學習"}</button></div></section>
     <section class="dash-stats" aria-label="學習紀錄摘要">
     <div class="dash-stat"><span class="dash-stat-icon pink"><img src="img/stat-1.svg" alt="" width="60" height="60"></span><div><small>連續學習天數</small><strong>${learningStreak()} <em>天</em></strong><small>持續努力，累積習慣</small></div></div>
     <div class="dash-stat"><span class="dash-stat-icon blue"><img src="img/stat-2.svg" alt="" width="60" height="60"></span><div><small>章節完成度</small><strong>${chapterDone}<em> / ${chapterList.length} 章</em></strong><div class="bar"><i style="width:${chapterList.length?chapterDone/chapterList.length*100:0}%"></i></div></div></div>
@@ -1442,12 +1471,12 @@ window.IPAS_BRIDGE={
   isAuthenticated:()=>authenticated,
   getNote:(id)=>(S.qnotes&&typeof S.qnotes==="object"?S.qnotes[id]:null)||null,
   allNotes:()=>(S.qnotes&&typeof S.qnotes==="object"?S.qnotes:{}),
-  setNote:(id,note)=>{if(!authenticated)throw Error("請先登入");if(!S.qnotes||typeof S.qnotes!=="object")S.qnotes={};S.qnotes[id]=note;save();},
-  replaceNotes:(notes)=>{if(!authenticated)throw Error("請先登入");S.qnotes=notes;save();},
+  setNote:(id,note)=>{if(!authenticated)throw Error("請先按開始學習");if(!S.qnotes||typeof S.qnotes!=="object")S.qnotes={};S.qnotes[id]=note;save();},
+  replaceNotes:(notes)=>{if(!authenticated)throw Error("請先按開始學習");S.qnotes=notes;save();},
   question:(id)=>BANK.find(q=>q.id===id)||null,
-  saveStudyQuestions:(rows)=>{if(!authenticated)throw Error("請先登入");S.studyQuestions=rows;save();},
-  addStudyAttempt:(row)=>{if(!authenticated)throw Error("請先登入");S.studyAttempts=[...(S.studyAttempts||[]).filter(x=>x.id!==row.id),row];save();},
-  setAuthState:(ready)=>{document.dispatchEvent(new Event("ipas:identity-changing"));authenticated=!!ready;authReady=true;if(!ready){clearInterval(mockTimer);quiz=drill=mock=diag=null;S=blank();V={view:"home",sec:null,subj:null};render();}else if(pendingRoute){const r=pendingRoute;pendingRoute=null;go(r.view,r.extra);}},
+  saveStudyQuestions:(rows)=>{if(!authenticated)throw Error("請先按開始學習");S.studyQuestions=rows;save();},
+  addStudyAttempt:(row)=>{if(!authenticated)throw Error("請先按開始學習");S.studyAttempts=[...(S.studyAttempts||[]).filter(x=>x.id!==row.id),row];save();},
+  setAuthState:(ready)=>{if(!ready&&guest)return;document.dispatchEvent(new Event("ipas:identity-changing"));authenticated=!!ready;authReady=true;if(!ready){clearInterval(mockTimer);quiz=drill=mock=diag=null;S=blank();V={view:"home",sec:null,subj:null};render();}else if(pendingRoute)resumePending();},
   snapshot:()=>{const data=JSON.parse(JSON.stringify(S));delete data.attachments;return data;},
   attachUser:(uid,remote)=>{
     document.dispatchEvent(new Event("ipas:identity-changing"));
@@ -1464,13 +1493,14 @@ window.IPAS_BRIDGE={
     const starting=mergeStudyState(cached||{},remote||{});
     S=permittedAnonymous?mergeStudyState(anonymous||{},starting):mergeStudyState({},starting);
     if(!claim&&anonymous){try{localStorage.setItem(claimKey,uid);}catch(e){}}
+    guest=false;try{localStorage.removeItem(GUEST_FLAG);}catch(e){}
     activeSaveKey=userKey;authenticated=true;save();render();
   },
   signOut:()=>{
     document.dispatchEvent(new Event("ipas:identity-changing"));
     // Keep the anonymous progress intact for this device; never erase prior work.
     activeSaveKey=KEY;
-    authenticated=false;S=blank();V={view:"home",sec:null,subj:null};clearInterval(mockTimer);quiz=drill=mock=diag=null;render();
+    guest=authenticated=false;S=blank();V={view:"home",sec:null,subj:null};clearInterval(mockTimer);quiz=drill=mock=diag=null;render();
   },
   updateCloudName:(name)=>{S.localName=String(name||"").slice(0,35);save();render();}
 };
@@ -1487,11 +1517,11 @@ Promise.all([fetch("course.json",{cache:"no-cache"}).then(r=>r.json()),fetch("ba
   COURSE=c;BANK=b;
   for(const lv of COURSE.levels)for(const s of lv.subjects)for(const ch of s.chapters)for(const sec of ch.sections){SECS[sec.code]={sec,ch,subj:s,lv:lv.id};ORDER.push(sec.code);}
   ayiaState("welcome");
-  render();
+  if(!authenticated&&guestChosen())enterGuest();else render();
 }).catch(()=>{$("#main").innerHTML=`<div class="card">題庫載入失敗，請重新整理頁面。</div>`;});
 })();
 </script>
-<script type="module" src="cloud.js?v=20261028b"></script>
-<script type="module" src="gemini-study.js?v=20261109"></script>
+<script type="module" src="cloud.js?v=20261231b"></script>
+<script type="module" src="gemini-study.js?v=20261231b"></script>
 </body>
 </html>

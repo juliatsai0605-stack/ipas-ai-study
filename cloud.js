@@ -1,12 +1,12 @@
-// Personal learning requires authentication; unavailable auth fails closed.
+// Optional cross-device sync. Learning itself needs only a nickname (see index.html) and works when this service is down.
 // Public publishable/anon key only. Authorization is enforced by Supabase RLS and private storage.
 const host=document.createElement("div");
 host.className="cloud-account-host";
 document.querySelector(".top-in")?.appendChild(host);
-host.style.cssText="display:flex;align-items:center;gap:8px";
+host.style.cssText="display:none;align-items:center;gap:8px";
 const notice=document.createElement("span");
 notice.style.cssText="font-size:.75rem;color:#60708c;white-space:nowrap";
-notice.textContent="正在確認登入狀態…";
+host.hidden=true;
 host.appendChild(notice);
 let cfg;
 try{const response=await fetch("/api/cloud-config",{cache:"no-store"});cfg=response.ok?await response.json():null;}catch(e){cfg=null;}
@@ -17,13 +17,13 @@ if(cfg?.configured&&cfg.url&&cfg.publishableKey){
     let user=null,syncTimer=null,busy=false,queued=false,filesBusy=false,syncReady=false;
     const button=document.createElement("button");
     button.className="iconbtn";
-    button.textContent="登入／雲端續學";
+    button.textContent="換裝置同步（選用）";
     host.appendChild(button);
-    notice.textContent="雲端登入可用";
+    
     const dialog=document.createElement("dialog");dialog.className="cloud-dialog";
     dialog.style.cssText="border:1px solid #cad5f3;border-radius:18px;padding:24px;max-width:min(92vw,550px);width:100%;box-shadow:0 20px 70px #29345b40;color:#263154;background:#fff";
-    dialog.innerHTML=`<form id="cloudAuthForm"><div class="row" style="justify-content:space-between"><h2>✦ 個人學習帳號</h2><button type="button" class="iconbtn" id="cloudClose" aria-label="關閉">✕</button></div>
-    <p class="small muted">完全免費。使用電子郵件與密碼登入，讓不同裝置接續學習。請勿使用公務帳號或上傳機敏資料。</p>
+    dialog.innerHTML=`<form id="cloudAuthForm"><div class="row" style="justify-content:space-between"><h2>✦ 換裝置同步（選用）</h2><button type="button" class="iconbtn" id="cloudClose" aria-label="關閉">✕</button></div>
+    <p class="small muted">不登入也能使用全部學習功能。只有想在手機、電腦之間接著讀時，才需要免費帳號。請勿使用公務帳號或上傳機敏資料。</p>
     <div id="cloudAnonymous"><button class="btn" type="button" id="cloudGoogle" hidden>使用 Google 帳號登入</button><label class="study-field">電子郵件<input type="email" id="cloudEmail" autocomplete="email" required></label>
     <label class="study-field">密碼（至少 8 字）<input id="cloudPassword" type="password" minlength="8" autocomplete="current-password" required></label>
     <div class="row"><button class="btn" id="cloudSignIn" type="submit">登入</button><button class="btn soft" type="button" id="cloudSignUp">免費註冊</button><button class="btn ghost" type="button" id="cloudResend">重寄驗證信</button></div></div>
@@ -37,16 +37,15 @@ if(cfg?.configured&&cfg.url&&cfg.publishableKey){
     document.body.appendChild(dialog);
     const q=id=>dialog.querySelector("#"+id);
     const msg=(s)=>{q("cloudMessage").textContent=String(s||"");};
-    fetch(cfg.url+"/auth/v1/settings",{headers:{apikey:cfg.publishableKey},cache:"no-store"}).then(r=>r.ok?r.json():null).then(settings=>{q("cloudGoogle").hidden=!settings?.external?.google;}).catch(()=>{});
+    fetch(cfg.url+"/auth/v1/settings",{headers:{apikey:cfg.publishableKey},cache:"no-store"}).then(r=>r.ok?r.json():null).then(settings=>{if(!settings)return;host.style.display="flex";host.hidden=false;q("cloudGoogle").hidden=!settings.external?.google;}).catch(()=>{});
     button.onclick=()=>{if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");if(user)refreshFiles();};
-    document.addEventListener("ipas:login-required",()=>{button.click();msg("請先登入，再使用個人學習功能。");});
     q("cloudClose").onclick=()=>dialog.close();
     dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
     function present(){
       q("cloudAnonymous").hidden=!!user;
       q("cloudSignedIn").hidden=!user;
-      if(user){button.textContent="☁ 我的帳號";notice.textContent=syncReady?"雲端同步已啟用":"雲端進度尚未同步";q("cloudUserName").textContent=user.email||"已登入帳號";q("cloudDisplayName").value=window.IPAS_BRIDGE?.snapshot().localName||"";}
-      else{button.textContent="登入／雲端續學";notice.textContent="請登入以使用個人學習功能";}
+      if(user){host.style.display="flex";host.hidden=false;button.textContent="☁ 我的帳號";notice.textContent=syncReady?"雲端同步已啟用":"雲端進度尚未同步";q("cloudUserName").textContent=user.email||"已登入帳號";q("cloudDisplayName").value=window.IPAS_BRIDGE?.snapshot().localName||"";}
+      else{button.textContent="換裝置同步（選用）";notice.textContent="";}
     }
     async function push(){
       if(!user||!syncReady||!window.IPAS_BRIDGE)return;
@@ -171,5 +170,5 @@ if(cfg?.configured&&cfg.url&&cfg.publishableKey){
     const {data:{session}}=await supabase.auth.getSession();
     await handleAuth(session);
     present();
-  }catch(e){notice.textContent="登入服務載入失敗，請重新整理";window.IPAS_BRIDGE?.setAuthState(false);}
-}else{notice.textContent="登入服務尚未設定，個人功能暫停使用";window.IPAS_BRIDGE?.setAuthState(false);}
+  }catch(e){window.IPAS_BRIDGE?.setAuthState(false);}
+}else{window.IPAS_BRIDGE?.setAuthState(false);}

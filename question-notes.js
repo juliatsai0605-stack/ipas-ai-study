@@ -174,7 +174,7 @@
   function manageHTML(){
     const rows=list();
     const items=rows.slice(0,50).map(([id,n])=>{const q=B().question?.(id);const head=q?`${esc(q.sub)}・${esc(String(q.x))} 第 ${q.n} 題`:esc(id);const first=esc(String(n.text||"").split("\n").find(x=>x.trim())||"（圖片）").slice(0,80);return `<li><b>${head}</b>${(n.imgs||[]).length?` <span class="small muted">🖼${n.imgs.length}</span>`:""}<br><span class="small muted">${first}</span></li>`;}).join("");
-    return `<div class="card" id="qnoteManage"><h3>📝 我的題目註解（${rows.length} 題）</h3><p class="small muted">作答或交卷看解析時，可在每題解析下方新增註解；考試作答中不會顯示。登入後與進度一起同步到你的私人帳號，並可匯出 JSON 備份、到其他裝置匯入（同一題以較新的版本為準）。</p>
+    return `<div class="card" id="qnoteManage"><h3>📝 我的題目註解（${rows.length} 題）</h3><p class="small muted">作答或交卷看解析時，可在每題解析下方新增註解；考試作答中不會顯示。註解和進度存在這台裝置的瀏覽器裡（若有使用換裝置同步，也會一起同步），並可匯出 JSON 備份、到其他裝置匯入（同一題以較新的版本為準）。</p>
     ${rows.length?`<details><summary class="small">查看最近編輯的註解</summary><ul class="qnote-list">${items}</ul></details>`:""}
     <div class="row" style="margin-top:10px"><button class="btn" type="button" id="qnoteExport" ${rows.length?"":"disabled"}>匯出註解 JSON</button><label class="btn soft" for="qnoteImport" style="cursor:pointer">匯入註解 JSON</label><input type="file" id="qnoteImport" accept="application/json,.json" hidden></div><p class="small muted" id="qnoteMsg" aria-live="polite"></p></div>`;
   }
