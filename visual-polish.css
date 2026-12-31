@@ -105,3 +105,41 @@
     height:48px!important;
   }
 }
+
+/* 651-1199px: the speech bubble was pinned over the headline and the three hero
+   columns left the text about 100px wide. Use two columns, progress card below. */
+@media (min-width:651px) and (max-width:1199px) {
+  .shell:has(.dash) .dash-hero {
+    grid-template-columns:minmax(0,1fr) minmax(190px,250px)!important;
+    min-height:0!important;
+  }
+  .shell:has(.dash) .dash-hero .dash-hero-copy {
+    padding:24px 8px 20px 26px!important;
+  }
+  .shell:has(.dash) .dash-hero h2 {
+    font-size:clamp(1.4rem,2.6vw,1.8rem)!important;
+    line-height:1.4!important;
+  }
+  .shell:has(.dash) .dash-hero .dash-hero-greeting {
+    transform:none!important;
+    margin-bottom:10px!important;
+  }
+  .shell:has(.dash) .dash-hero .dash-character,
+  .shell:has(.dash) .dash-hero .dash-character img {
+    width:100%!important;
+    height:280px!important;
+    max-height:280px!important;
+  }
+  .shell:has(.dash) .dash-hero .aiya-speech {
+    display:none!important;
+  }
+  .shell:has(.dash) .dash-hero .dash-last {
+    grid-column:1/-1!important;
+    max-height:none!important;
+    min-height:0!important;
+    margin:0 16px 16px!important;
+  }
+}
+
+/* Keep the Gemini button in the search box on one line. */
+.top .study-search button { white-space:nowrap; flex:none; }
